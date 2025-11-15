@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+
 use crate::mark::Mark;
 
 #[derive(Debug, Default)]
@@ -20,7 +21,7 @@ struct Letter {
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct State {
+pub struct State {
     slots: [Slot; 5],
     letters: [Letter; 26],
 }
@@ -41,6 +42,10 @@ impl State {
     pub fn slots(&self) -> &[Slot; 5] { &self.slots }
 
     pub fn letters(&self) -> &[Letter; 26] { &self.letters }
+
+    pub fn all_slots_confirmed(&self) -> bool {
+        self.slots.iter().all(|slot| slot.confirmed.is_some())
+    }
 
     pub fn update(&mut self, guess: &[char], marks: &[Mark]) {
         assert_eq!(guess.len(), 5);
@@ -155,5 +160,52 @@ impl State {
         }
 
         (s1, s2, s3)
+    }
+
+    pub fn matches(&self, word: &str) -> bool {
+        let chars: Vec<char> = word.chars().collect();
+        if chars.len() != 5 {
+            return false;
+        }
+
+        // Check confirmed slots
+        for i in 0..5 {
+            if let Some(ch) = self.slots[i].confirmed {
+                if chars[i] != ch {
+                    return false;
+                }
+            }
+        }
+
+        // Check eliminated letters and count occurrences per letter
+        let mut letter_counts = [0usize; 26];
+        for &ch in &chars {
+            let idx = (ch as u8 - b'a') as usize;
+            letter_counts[idx] += 1;
+
+            // Letter must not be fully eliminated
+            if self.letters[idx].eliminated.len() == 5 {
+                return false;
+            }
+        }
+
+        // Check at_least constraints
+        for idx in 0..26 {
+            let l = &self.letters[idx];
+            if letter_counts[idx] < l.at_least {
+                return false;
+            }
+        }
+
+        // Check that letters don't appear in eliminated slots
+        for i in 0..5 {
+            let ch = chars[i];
+            let idx = (ch as u8 - b'a') as usize;
+            if self.letters[idx].eliminated.contains(&i) {
+                return false;
+            }
+        }
+
+        true
     }
 }

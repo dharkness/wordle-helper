@@ -15,6 +15,7 @@ use state::State;
 
 fn main() {
     println!("Wordle helper");
+
     let words: Vec<String> = read_valid_words();
     let mut state = State::new();
 
@@ -27,9 +28,37 @@ fn main() {
 
         state.update(&guess, &marks);
 
+        if state.all_slots_confirmed() {
+            println!("\nCongratulations!");
+            break;
+        }
+
+        let possible: Vec<&String> = words.iter()
+            .filter(|w| state.matches(w))
+            .collect();
+
+        if possible.len() == 0 {
+            println!("\n       No possible words remain!");
+            continue;
+        }
+
+        println!();
+        for (i, word) in possible.iter().enumerate() {
+            print!("{}", word);
+            if (i + 1) % 10 == 0 {
+                println!();
+            } else if i + 1 < possible.len() {
+                print!(" ");
+            }
+        }
+        if !possible.is_empty() && possible.len() % 10 != 0 {
+            println!();
+        }
+
         // println!("\n{state:#?}");
     }
 }
+
 
 fn read_valid_words() -> Vec<String> {
     std::fs::read_to_string("valid-wordle-words.txt")
