@@ -6,19 +6,26 @@
 )]
 
 mod mark;
+mod state;
 
 use std::io::{stdout, Write};
 
 use mark::Mark;
+use state::State;
 
 fn main() {
     println!("Wordle helper");
     let words: Vec<String> = read_valid_words();
+    let mut state = State::new();
 
     loop {
         println!();
-        let guess = read_guess(&words);
-        let marks = read_marks();
+        let guess: Vec<char> = read_guess(&words);
+        let marks: Vec<Mark> = read_marks(&guess);
+
+        state.update(&guess, &marks);
+
+        // println!("\n{state:#?}");
     }
 }
 
@@ -30,30 +37,27 @@ fn read_valid_words() -> Vec<String> {
         .collect()
 }
 
-fn read_guess(words: &[String]) -> String {
+fn read_guess(words: &[String]) -> Vec<char> {
     loop {
         let guess = read_input("Guess");
         if guess.len() == 5 && guess.chars().all(|c| c.is_ascii_lowercase()) {
             if !words.contains(&guess) {
                 println!("             not in list");
             }
-            return guess;
+            return guess.chars().collect();
         } else {
             println!("             must be 5 letters");
         }
     }
 }
 
-fn read_marks() -> Vec<Mark> {
+fn read_marks(guess: &[char]) -> Vec<Mark> {
     loop {
         let marks = read_input("Marks");
-        if marks.len() == 5 {
-            return marks
-                .chars()
-                .filter_map(Mark::from_char)
-                .collect();
+        if marks.len() == guess.len() {
+            return marks.chars().filter_map(Mark::from_char).collect();
         } else {
-            println!("             '=' correct place, '-' incorrect place, 'x' not in word");
+            println!("             must be 5 of `=` correct place, `-` incorrect place, `.` not in word");
         }
     }
 }
@@ -65,8 +69,18 @@ fn read_input(prompt: &str) -> String {
     std::io::stdin()
         .read_line(&mut line)
         .expect("Failed to read line");
-    let input = line.trim().to_lowercase();
-    exit_if_asked(&input);
+
+    if line.ends_with('\n') {
+        line.pop();
+        if line.ends_with('\r') {
+            line.pop();
+        }
+    }
+
+    let input = line.to_lowercase();
+
+    exit_if_asked(input.trim());
+
     input
 }
 
