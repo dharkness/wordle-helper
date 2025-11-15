@@ -1,4 +1,3 @@
-// rust
 #![allow(
     clippy::collapsible_else_if,
     clippy::collapsible_if,
@@ -6,7 +5,10 @@
     dead_code
 )]
 
+mod mark;
+
 use std::io::{stdout, Write};
+use mark::Mark;
 
 fn main() {
     println!("Wordle helper\n");
@@ -28,15 +30,7 @@ fn read_valid_words() -> Vec<String> {
 
 fn read_guess(words: &[String]) -> String {
     loop {
-        print!("\nGuess: ");
-        let _ = stdout().flush();
-        let mut input = String::new();
-        std::io::stdin()
-            .read_line(&mut input)
-            .expect("Failed to read line");
-        let guess = input.trim().to_lowercase();
-
-        exit_if_asked(&guess);
+        let guess = read_input("Guess");
         if guess.len() == 5 {
             if !words.contains(&guess) {
                 println!("             not in list");
@@ -48,23 +42,30 @@ fn read_guess(words: &[String]) -> String {
     }
 }
 
-fn read_marks(guess: &str) -> String {
+fn read_marks(guess: &str) -> Vec<Mark> {
     loop {
-        print!("Marks: ");
-        let _ = stdout().flush();
-        let mut input = String::new();
-        std::io::stdin()
-            .read_line(&mut input)
-            .expect("Failed to read line");
-        let marks = input.trim().to_string();
-
-        exit_if_asked(&marks);
+        let marks = read_input("Marks");
         if marks.len() == 5 {
-            return marks;
+            return marks
+                .chars()
+                .filter_map(Mark::from_char)
+                .collect();
         } else {
             println!("       {guess}");
         }
     }
+}
+
+fn read_input(prompt: &str) -> String {
+    print!("{prompt}: ");
+    let _ = stdout().flush();
+    let mut line = String::new();
+    std::io::stdin()
+        .read_line(&mut line)
+        .expect("Failed to read line");
+    let input = line.trim().to_string();
+    exit_if_asked(&input);
+    input
 }
 
 fn exit_if_asked(s: &str) {
