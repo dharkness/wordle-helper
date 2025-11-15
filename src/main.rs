@@ -8,15 +8,17 @@
 mod mark;
 
 use std::io::{stdout, Write};
+
 use mark::Mark;
 
 fn main() {
-    println!("Wordle helper\n");
+    println!("Wordle helper");
     let words: Vec<String> = read_valid_words();
 
     loop {
+        println!();
         let guess = read_guess(&words);
-        let marks = read_marks(&guess);
+        let marks = read_marks();
     }
 }
 
@@ -31,7 +33,7 @@ fn read_valid_words() -> Vec<String> {
 fn read_guess(words: &[String]) -> String {
     loop {
         let guess = read_input("Guess");
-        if guess.len() == 5 {
+        if guess.len() == 5 && guess.chars().all(|c| c.is_ascii_lowercase()) {
             if !words.contains(&guess) {
                 println!("             not in list");
             }
@@ -42,7 +44,7 @@ fn read_guess(words: &[String]) -> String {
     }
 }
 
-fn read_marks(guess: &str) -> Vec<Mark> {
+fn read_marks() -> Vec<Mark> {
     loop {
         let marks = read_input("Marks");
         if marks.len() == 5 {
@@ -51,7 +53,7 @@ fn read_marks(guess: &str) -> Vec<Mark> {
                 .filter_map(Mark::from_char)
                 .collect();
         } else {
-            println!("       {guess}");
+            println!("             '=' correct place, '-' incorrect place, 'x' not in word");
         }
     }
 }
@@ -63,7 +65,7 @@ fn read_input(prompt: &str) -> String {
     std::io::stdin()
         .read_line(&mut line)
         .expect("Failed to read line");
-    let input = line.trim().to_string();
+    let input = line.trim().to_lowercase();
     exit_if_asked(&input);
     input
 }
