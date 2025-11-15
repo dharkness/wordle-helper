@@ -19,7 +19,9 @@ fn main() {
     let mut state = State::new();
 
     loop {
-        println!();
+        let (s1, s2, s3) = state.status_sections();
+        println!("\n       {} {} {}", s1, s2, s3);
+
         let guess: Vec<char> = read_guess(&words);
         let marks: Vec<Mark> = read_marks(&guess);
 

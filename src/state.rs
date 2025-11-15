@@ -38,6 +38,10 @@ impl State {
         (c as u8 - b'a') as usize
     }
 
+    pub fn slots(&self) -> &[Slot; 5] { &self.slots }
+
+    pub fn letters(&self) -> &[Letter; 26] { &self.letters }
+
     pub fn update(&mut self, guess: &[char], marks: &[Mark]) {
         assert_eq!(guess.len(), 5);
         assert_eq!(marks.len(), 5);
@@ -101,7 +105,55 @@ impl State {
         }
     }
 
-    // Optional getters if you need to inspect state elsewhere.
-    pub fn slots(&self) -> &[Slot; 5] { &self.slots }
-    pub fn letters(&self) -> &[Letter; 26] { &self.letters }
+    pub fn status_sections(&self) -> (String, String, String) {
+        // Section 1: confirmed placements
+        let mut s1 = String::with_capacity(5);
+        for i in 0..5 {
+            if let Some(ch) = self.slots[i].confirmed {
+                s1.push(ch);
+            } else {
+                s1.push('-');
+            }
+        }
+
+        // Section 2: letters whose at_least > confirmed placements
+        let mut extras: Vec<char> = Vec::new();
+        for idx in 0..26 {
+            let l = &self.letters[idx];
+            let confirmed = l.confirmed.len();
+            if l.at_least > confirmed {
+                let ch = (b'a' + idx as u8) as char;
+                for _ in 0..(l.at_least - confirmed) {
+                    extras.push(ch);
+                }
+            }
+        }
+        extras.sort_unstable();
+        let s2 = if extras.is_empty() {
+            "     ".to_string()
+        } else {
+            let mut s = String::with_capacity(5);
+            for i in 0..5 {
+                if i < extras.len() {
+                    s.push(extras[i]);
+                } else {
+                    s.push(' ');
+                }
+            }
+            s
+        };
+
+        // Section 3: letters not fully eliminated (show letter) vs eliminated (space)
+        let mut s3 = String::with_capacity(26);
+        for idx in 0..26 {
+            let l = &self.letters[idx];
+            if l.eliminated.len() < 5 {
+                s3.push((b'a' + idx as u8) as char);
+            } else {
+                s3.push(' ');
+            }
+        }
+
+        (s1, s2, s3)
+    }
 }
