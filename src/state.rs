@@ -110,56 +110,53 @@ impl State {
         }
     }
 
-    pub fn status_sections(&self) -> (String, String, String) {
-        // Section 1: confirmed placements
-        let mut s1 = String::with_capacity(5);
-        for i in 0..5 {
-            if let Some(ch) = self.slots[i].confirmed {
-                s1.push(ch);
-            } else {
-                s1.push('-');
-            }
-        }
-
-        // Section 2: letters whose at_least > confirmed placements
-        let mut extras: Vec<char> = Vec::new();
+    pub fn needed_slot_rows(&self) -> Vec<String> {
+        let mut rows = Vec::new();
         for idx in 0..26 {
             let l = &self.letters[idx];
-            let confirmed = l.confirmed.len();
-            if l.at_least > confirmed {
-                let ch = (b'a' + idx as u8) as char;
-                for _ in 0..(l.at_least - confirmed) {
-                    extras.push(ch);
+            if l.at_least <= l.confirmed.len() {
+                continue;
+            }
+            
+            let ch = (b'a' + idx as u8) as char;
+            let mut row = String::with_capacity(5);
+            let mut any = false;
+            for pos in 0..5 {
+                if let Some(_) = self.slots[pos].confirmed {
+                    row.push(' ');
+                } else if l.eliminated.contains(&pos) {
+                    row.push(' ');
+                } else {
+                    row.push(ch);
+                    any = true;
                 }
+            }
+            if any {
+                rows.push(row);
             }
         }
-        extras.sort_unstable();
-        let s2 = if extras.is_empty() {
-            "     ".to_string()
-        } else {
-            let mut s = String::with_capacity(5);
-            for i in 0..5 {
-                if i < extras.len() {
-                    s.push(extras[i]);
-                } else {
-                    s.push(' ');
-                }
-            }
-            s
-        };
+        rows
+    }
 
-        // Section 3: letters not fully eliminated (show letter) vs eliminated (space)
-        let mut s3 = String::with_capacity(26);
+    pub fn confirmed_letters(&self) -> String {
+        let mut s = String::with_capacity(5);
+        for i in 0..5 {
+            s.push(self.slots[i].confirmed.unwrap_or('-'));
+        }
+        s
+    }
+
+    pub fn available_letters(&self) -> String {
+        let mut s = String::with_capacity(26);
         for idx in 0..26 {
             let l = &self.letters[idx];
             if l.eliminated.len() < 5 {
-                s3.push((b'a' + idx as u8) as char);
+                s.push((b'a' + idx as u8) as char);
             } else {
-                s3.push(' ');
+                s.push(' ');
             }
         }
-
-        (s1, s2, s3)
+        s
     }
 
     pub fn matches(&self, word: &str) -> bool {

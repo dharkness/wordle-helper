@@ -33,9 +33,7 @@ fn main() {
         display_possible_words(&words, &state);
 
         println!();
-        state.needed_slot_rows().iter().for_each(|line| println!("       {}", line));
-        let (s1, s2) = state.status_sections();
-        println!("       {} {}", s1, s2);
+        display_slot_and_letter_status(&state);
     }
 }
 
@@ -124,4 +122,11 @@ fn display_possible_words(words: &[String], state: &State) {
     if i % 10 != 0 {
         println!();
     }
+}
+
+fn display_slot_and_letter_status(state: &State) {
+    state.needed_slot_rows()
+        .iter()
+        .for_each(|line| println!("       {}", line));
+    println!("       {} {}", state.confirmed_letters(), state.available_letters());
 }
