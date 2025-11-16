@@ -20,45 +20,24 @@ fn main() {
     let mut state = State::new();
 
     loop {
-        let (s1, s2, s3) = state.status_sections();
-        println!("\n       {} {} {}", s1, s2, s3);
-
         let guess: Vec<char> = read_guess(&words);
         let marks: Vec<Mark> = read_marks(&guess);
 
         state.update(&guess, &marks);
 
+        println!();
         if state.all_slots_confirmed() {
-            println!("\nCongratulations!");
+            println!("Congratulations!");
             break;
         }
-
-        let possible: Vec<&String> = words.iter()
-            .filter(|w| state.matches(w))
-            .collect();
-
-        if possible.len() == 0 {
-            println!("\n       No possible words remain!");
-            continue;
-        }
+        display_possible_words(&words, &state);
 
         println!();
-        for (i, word) in possible.iter().enumerate() {
-            print!("{}", word);
-            if (i + 1) % 10 == 0 {
-                println!();
-            } else if i + 1 < possible.len() {
-                print!(" ");
-            }
-        }
-        if !possible.is_empty() && possible.len() % 10 != 0 {
-            println!();
-        }
-
-        // println!("\n{state:#?}");
+        state.needed_slot_rows().iter().for_each(|line| println!("       {}", line));
+        let (s1, s2) = state.status_sections();
+        println!("       {} {}", s1, s2);
     }
 }
-
 
 fn read_valid_words() -> Vec<String> {
     std::fs::read_to_string("valid-wordle-words.txt")
@@ -118,5 +97,31 @@ fn read_input(prompt: &str) -> String {
 fn exit_if_asked(s: &str) {
     if ["e", "exit", "q", "quit"].contains(&s) {
         std::process::exit(0);
+    }
+}
+
+fn display_possible_words(words: &[String], state: &State) {
+    let mut iter = words.iter().filter(|w| state.matches(w)).peekable();
+
+    if iter.peek().is_none() {
+        println!("       No possible words remain!");
+        return;
+    }
+
+    let mut i = 0usize;
+    while let Some(word) = iter.next() {
+        if i % 10 == 0 {
+            print!("       ");
+        }
+        print!("{}", word);
+        i += 1;
+        if i % 10 == 0 {
+            println!();
+        } else if iter.peek().is_some() {
+            print!(" ");
+        }
+    }
+    if i % 10 != 0 {
+        println!();
     }
 }

@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use crate::mark::Mark;
 
 #[derive(Debug, Default)]
-struct Slot {
+pub struct Slot {
     /// Set once a letter is confirmed here
     confirmed: Option<char>,
     /// Letters that cannot be here
@@ -11,7 +11,7 @@ struct Slot {
 }
 
 #[derive(Debug, Default)]
-struct Letter {
+pub struct Letter {
     /// Slot positions where this letter is confirmed
     confirmed: HashSet<usize>,
     /// Slot positions where this letter cannot be
